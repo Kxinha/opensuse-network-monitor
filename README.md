@@ -44,10 +44,7 @@ e **não é um firewall**.
 Ele é uma ferramenta visual para **monitorar** a rede de ponta a ponta — quem
 bloqueia e protege continua sendo o firewalld e o SELinux.
 
-## Como utilizar❓
-
-Tudo pelo terminal, sem baixar nada em releases: 🚀
-
+### Instalação recomendada (terminal):
 ```bash
 git clone https://github.com/gabrielmf1998/opensuse-network-monitor.git
 cd opensuse-network-monitor
