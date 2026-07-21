@@ -2,7 +2,7 @@
 
 Monitor de rede ponta-a-ponta para Linux com interface Qt/KDE, feito para que
 **qualquer pessoa** — mesmo quem não entende de redes — consiga ver, em
-linguagem simples, se está tudo bem ou se alguém está tentando
+linguagem simples e com emojis, se está tudo bem ou se alguém está tentando
 entrar no computador.
 
 Firewall, placas de rede, VPNs, tráfego, protocolos, pacotes e tentativas de
@@ -46,35 +46,33 @@ bloqueia e protege continua sendo o firewalld e o SELinux.
 
 ## Como utilizar❓
 
-Clone o repositório e rode o iniciador:
-
-- Terminal: 🚀
+Tudo pelo terminal, sem baixar nada em releases: 🚀
 
 ```bash
-git clone https://github.com/SEU-USUARIO/NetworkMonitorOpenSuseKDE.git
-cd NetworkMonitorOpenSuseKDE
-./iniciar.sh
-```
-
-Na primeira execução ele cria o ambiente isolado, instala PySide6/psutil e,
-se necessário, instala a `libgthread` oficial via zypper.
-
-Para abrir de qualquer terminal, crie o atalho de comando:
-
-```bash
-ln -sf "$PWD/iniciar.sh" ~/.local/bin/monitor-rede
-```
-
-Para ter o ícone no menu do KDE:
-
-```bash
-cp monitor-de-rede.desktop ~/.local/share/applications/
-```
-
-Depois é só abrir pelo menu do KDE (**Network Monitor 🛡️**) ou pelo terminal:
-
-```bash
+git clone https://github.com/gabrielmf1998/opensuse-network-monitor.git
+cd opensuse-network-monitor
+bash instalar.sh
 monitor-rede
+```
+
+O `instalar.sh` cria o comando `monitor-rede` e o atalho **Network Monitor
+🛡️** no menu do KDE (sem sudo, nada fora da sua home além do link e do
+atalho). Na primeira abertura, o `iniciar.sh` cria o ambiente isolado
+(`.venv`), instala PySide6/psutil e, se faltar, instala a `libgthread`
+oficial via zypper.
+
+Para atualizar depois, basta:
+
+```bash
+cd opensuse-network-monitor
+git pull
+```
+
+Para desinstalar:
+
+```bash
+rm ~/.local/bin/monitor-rede ~/.local/share/applications/network-monitor.desktop
+rm -rf opensuse-network-monitor
 ```
 
 Ao abrir, a senha de administrador é pedida **uma única vez** (janela do KDE,

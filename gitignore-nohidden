@@ -1,0 +1,14 @@
+# ambiente local — recriado automaticamente pelo iniciar.sh
+.venv/
+__pycache__/
+*.pyc
+
+# configurações pessoais do usuário (tema, idioma, ao fechar)
+config.json
+
+# rascunho do readme (a versão oficial é o README.md)
+README-GITHUB.txt
+
+# exportações de alertas geradas pelo app
+alertas-rede-*.csv
+alertas-rede-*.txt
