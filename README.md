@@ -2,7 +2,7 @@
 
 Monitor de rede ponta-a-ponta para Linux com interface Qt/KDE, feito para que
 **qualquer pessoa** — mesmo quem não entende de redes — consiga ver, em
-linguagem simples e com emojis, se está tudo bem ou se alguém está tentando
+linguagem simples, se está tudo bem ou se alguém está tentando
 entrar no computador.
 
 Firewall, placas de rede, VPNs, tráfego, protocolos, pacotes e tentativas de
