@@ -1,258 +1,156 @@
 # 🛡️ Network Monitor — End-to-End
 
-Monitor de rede ponta-a-ponta para Linux com interface Qt/KDE, feito para que
-**qualquer pessoa** — mesmo quem não entende de redes — consiga ver, em
-linguagem simples e com emojis, se está tudo bem ou se alguém está tentando
-entrar no computador.
+An end-to-end network monitor for Linux with a Qt/KDE interface, built so that **anyone**, even people who know nothing about networking, can see in plain language (and emoji) whether everything is fine or someone is trying to get into their computer.
 
-Firewall, placas de rede, VPNs, tráfego, protocolos, pacotes e tentativas de
-invasão com IP do atacante (IPv4 e IPv6), GeoIP e data/hora — tudo em um só
-lugar.
+Firewall, network cards, VPNs, traffic, protocols, packets and intrusion attempts with the attacker's IP (IPv4 and IPv6), GeoIP and timestamp, all in one place. The interface is available in English and Brazilian Portuguese.
 
-## Requisitos 🚨
+## Requirements 🚨
 
-O **Network Monitor** parte do princípio de que você usa openSUSE (ou outra
-distribuição Linux com systemd) com ambiente gráfico KDE/Plasma.
+Network Monitor assumes openSUSE (or another Linux distro with systemd) running KDE Plasma. It was designed for openSUSE Tumbleweed/Leap with KDE, but it works elsewhere as long as the dependencies are installed.
 
-Ele foi pensado principalmente para openSUSE Tumbleweed/Leap com KDE, mas pode
-funcionar em outras distribuições e ambientes desde que as dependências
-estejam instaladas.
+Required:
 
-Dependências esperadas:
+- Linux with `systemd` (`journalctl` is the source of the alerts)
+- Python 3.9 or newer
+- `firewalld` (the blocks come from it)
+- `journalctl` with access to the kernel log
+- `ss` (iproute2) for active connections
+- `kdesu` (or `pkexec`) to ask for the admin password ONCE at startup
+- `notify-send` (libnotify) for KDE notifications
+- `libgthread-2_0-0` (the launcher installs it if missing)
+- PySide6 and psutil, installed automatically into an isolated `.venv` on first run; nothing touches the system Python
 
-- Linux com `systemd` (journalctl é a fonte dos alertas)
-- Python 3.9 ou mais novo
-- `firewalld` (o "porteiro" — os bloqueios vêm dele)
-- `journalctl` com acesso ao log do kernel
-- `ss` (iproute2) para as conexões ativas
-- `kdesu` (ou `pkexec`) para pedir a senha de administrador UMA vez ao abrir
-- `notify-send` (libnotify) para as notificações integradas ao KDE
-- biblioteca `libgthread-2_0-0` (o iniciador instala sozinho se faltar)
-- PySide6 e psutil — instalados automaticamente em um ambiente isolado
-  (`.venv`) na primeira execução; nada é instalado no Python do sistema
+Optional (enable extra features):
 
-Dependências opcionais (habilitam recursos extras):
+- `whois`: IP owner lookup when you double-click an alert
+- `zerotier-cli`: details of connected ZeroTier networks
+- `wg` (wireguard-tools): WireGuard session details
+- an internet connection: attacker GeoIP (flag, country, city, ISP)
 
-- `whois` — análise do dono do IP no duplo clique do alerta
-- `zerotier-cli` — detalhes das redes ZeroTier conectadas
-- `wg` (wireguard-tools) — detalhes de sessões WireGuard
-- conexão com a internet — GeoIP do atacante (bandeira, país, cidade, empresa)
+Network Monitor **does not replace firewalld or SELinux, and it is not a firewall**. It is a visual tool to **monitor** your network end to end; blocking and protection are still done by firewalld and SELinux.
 
-O Network Monitor **não substitui o firewalld**, **não substitui o SELinux**
-e **não é um firewall**.
-
-Ele é uma ferramenta visual para **monitorar** a rede de ponta a ponta — quem
-bloqueia e protege continua sendo o firewalld e o SELinux.
-
-### Instalação recomendada (terminal):
+### Install (terminal)
 ```bash
-git clone https://github.com/gabrielmf1998/opensuse-network-monitor.git
+git clone https://github.com/Kxinha/opensuse-network-monitor.git
 cd opensuse-network-monitor
 bash instalar.sh
 monitor-rede
 ```
 
-O `instalar.sh` cria o comando `monitor-rede` e o atalho **Network Monitor
-🛡️** no menu do KDE (sem sudo, nada fora da sua home além do link e do
-atalho). Na primeira abertura, o `iniciar.sh` cria o ambiente isolado
-(`.venv`), instala PySide6/psutil e, se faltar, instala a `libgthread`
-oficial via zypper.
+`instalar.sh` creates the `monitor-rede` command and a **Network Monitor 🛡️** entry in the KDE menu (no sudo; nothing outside your home except the link and the shortcut). On first launch, `iniciar.sh` creates the `.venv`, installs PySide6/psutil and, if needed, the official `libgthread` via zypper.
 
-Para atualizar depois, basta:
+Update:
 
 ```bash
 cd opensuse-network-monitor
 git pull
 ```
 
-Para desinstalar:
+Uninstall:
 
 ```bash
 rm ~/.local/bin/monitor-rede ~/.local/share/applications/network-monitor.desktop
 rm -rf opensuse-network-monitor
 ```
 
-Ao abrir, a senha de administrador é pedida **uma única vez** (janela do KDE,
-igual ao Partition Manager). Depois disso, nenhuma senha é pedida durante o
-uso — o monitor precisa de acesso de baixo nível para ler o journal do
-kernel, o firewalld e todos os processos com conexões abertas.
+The admin password is requested **only once** at startup (KDE dialog, like Partition Manager). After that no password is asked: the monitor needs low-level access to read the kernel journal, firewalld and every process with open connections.
 
-## Porque foi criado❓
+## Why it exists ❓
 
-Todo computador conectado à internet recebe tentativas de acesso o tempo
-todo — robôs varrem a internet 24 horas por dia procurando portas abertas.
-O firewalld bloqueia essas tentativas em silêncio, mas o usuário comum nunca
-fica sabendo: os registros ficam escondidos no journal do kernel, em um
-formato que só quem é técnico consegue ler.
+Every computer on the internet receives connection attempts all the time; bots scan the internet 24/7 looking for open ports. firewalld blocks them silently, but regular users never find out: the records are buried in the kernel journal in a format only technical people can read.
 
-Foi assim que nasceu o **Network Monitor**.
+Network Monitor lets anyone answer, from a single screen:
 
-O projeto foi criado para que qualquer pessoa consiga responder, olhando uma
-única tela, perguntas como:
+- is my firewall on?
+- did anyone try to get into my computer today? from where? which IP?
+- did the attempt come from the internet, the local network or **through the VPN**?
+- how much am I downloading and uploading right now?
+- which programs are talking to the internet right now?
 
-- meu firewall está ligado?
-- alguém tentou entrar no meu computador hoje? de onde? qual IP?
-- a tentativa veio pela internet, pela rede local ou **pela VPN**?
-- quanto estou baixando e enviando agora?
-- quais programas estão falando com a internet neste momento?
+The goal is not to scare you or claim every blocked attempt is a targeted attack. It shows, visually and simply, what the firewall is already doing for you, and gives investigation tools to people who want to dig deeper.
 
-A ideia não é assustar, nem dizer que toda tentativa bloqueada é um ataque
-direcionado. A ideia é mostrar, de forma visual e simples, o que o firewall
-já está fazendo por você — e dar ferramentas de investigação para quem
-entende de redes ir mais fundo.
+## Features ❓
 
-## O que ele consegue fazer❓
+The home screen (🏠 Summary) shows a **plain-language verdict** with status cards:
 
-Logo na tela inicial (🏠 Resumo), o Network Monitor mostra um **veredito em
-linguagem simples** com cartões de estado:
+* 🟢 **All clear**: firewall watching, no threats
+* 🟡 **Your network is protected**: attempts from the internet were blocked
+* 🔴 **Attention**: firewall off, or many external attempts
 
-* 🟢 **Tudo tranquilo** — firewall de olho, nenhuma ameaça
-* 🟡 **Sua rede está protegida** — tentativas da internet foram bloqueadas
-* 🔴 **Atenção** — firewall desligado ou muitas tentativas externas
+The other tabs:
 
-Nas demais abas, ele:
+* 🌐 list every interface (wired, Wi-Fi, virtual) with IPv4, IPv6, MAC, bytes and packets
+* 📊 draw live traffic (download in green, upload in orange) with totals, errors and dropped packets per interface
+* 🧱 show firewalld state: default zone, active zones, allowed services, open ports and LogDenied (with a button to enable it)
+* 🔒 detect VPNs automatically: ZeroTier, WireGuard, OpenVPN, Tailscale, PPP, with status, IPs and network details
+* 🔌 list every active connection with protocol, state, addresses and owning program, highlighting 🟠 the ones talking to the internet
+* 🚨 show blocked access attempts with timestamp, type, attacker IP (IPv4/IPv6), **GeoIP** (flag, country, city, ISP), protocol and port
+* 🗓️ let you pick the history window: 24 hours, 3, 7 or 30 days
+* 🔍 double-click an alert for a full investigation: firewall zone, inbound interface (flags attempts that came **through the VPN**), destination IP, attacker source port, whois, reverse DNS, IP history and ready-to-copy commands
+* 📤 export alerts to CSV or TXT
+* 🔔 send KDE notifications when new attempts from the internet are blocked, even with the window closed
+* 🛡️ keep monitoring from the system tray when the window is closed (minimize, quit or always ask)
+* 🎨 three themes: dark blue, AMOLED black and openSUSE light green
+* 🌐 two languages: English (en_US) and Portuguese (pt_BR)
 
-* 🌐 lista todas as placas e interfaces (cabo, Wi-Fi, virtuais) com IPv4,
-  IPv6, MAC, bytes e pacotes
-* 📊 desenha o tráfego ao vivo (download em verde, upload em laranja), com
-  totais, erros e pacotes descartados por interface
-* 🧱 mostra o estado do firewalld: zona padrão, zonas ativas, serviços
-  permitidos, portas abertas e o LogDenied (com botão para ativar)
-* 🔒 detecta VPNs automaticamente: ZeroTier, WireGuard, OpenVPN, Tailscale,
-  PPP — com status, IPs e detalhes da rede
-* 🔌 lista cada conexão ativa com protocolo, estado, endereços, programa
-  responsável e destaque 🟠 para quem fala com a internet
-* 🚨 mostra as tentativas de acesso bloqueadas com data/hora, tipo, IP do
-  atacante (IPv4/IPv6), **GeoIP** (bandeira, país, cidade e empresa dona do
-  IP), protocolo e porta
-* 🗓️ permite escolher o período do histórico: 24 horas, 3, 7 ou 30 dias
-* 🔍 no duplo clique de um alerta, abre a investigação completa: zona do
-  firewall, interface de entrada (avisa se veio **pela VPN**), IP de destino,
-  porta de origem do atacante, whois, DNS reverso, histórico do IP e
-  comandos prontos para copiar
-* 📤 exporta os alertas em CSV (planilha) ou TXT
-* 🔔 notifica pelo sistema de notificações do KDE quando novas tentativas
-  vindas da internet são bloqueadas — mesmo com a janela fechada
-* 🛡️ continua monitorando na bandeja do sistema ao fechar a janela (você
-  escolhe: minimizar, sair ou perguntar sempre)
-* 🎨 oferece três temas: azul escuro, preto AMOLED e claro verde openSUSE
-* 🌐 fala dois idiomas: português (pt_BR) e inglês (en_US)
+## What it monitors ❓
 
-## O que ele monitora❓
+* **firewalld**: every REJECT/DROP logged by the kernel becomes a readable alert, with zone and inbound interface
+* **SSH**: failed login attempts with source IP
+* **VPNs**: ZeroTier, WireGuard, OpenVPN, Tailscale; alerts say when an attempt came in through a VPN interface rather than the internet
+* **IPv4 and IPv6**: always both; IPv6 attacks don't slip by
+* **active connections**: every program with an open socket, so you can check you recognize everything talking to the network
 
-O Network Monitor observa os pontos por onde alguém poderia tentar entrar:
+## How it works ❓
 
-* **firewalld** — cada REJECT/DROP registrado no kernel vira um alerta
-  legível, com zona e interface de entrada
-* **SSH** — tentativas de login que falharam, com o IP de origem
-* **VPNs** — ZeroTier, WireGuard, OpenVPN, Tailscale; os alertas indicam
-  quando uma tentativa entrou por uma interface de VPN, não pela internet
-* **IPv4 e IPv6** — os dois, sempre; ataques por IPv6 não passam despercebidos
-* **conexões ativas** — todo programa com socket aberto, para você conferir
-  se reconhece tudo que está falando com a rede
+1. the app starts with full access (password asked once via kdesu)
+2. every 2 seconds: interfaces, addresses and traffic rates (psutil)
+3. every 8 seconds: active connections (`ss`), VPNs and journal alerts
+4. firewalld state is checked every cycle; details (zones, services, ports) every minute
+5. alerts are parsed from the kernel journal (firewalld blocks) and the sshd journal (failed logins) for the selected period
+6. external IPs go through batched GeoIP (ip-api.com, cached: each IP is looked up once, anonymously; only the IP is sent)
+7. everything runs in separate threads, so the UI never freezes
 
-## Como ele verifica❓
+New attempts from the internet trigger a native KDE notification. If firewalld's LogDenied is off, the app warns you and offers a button to turn it on.
 
-O fluxo básico é:
+## What each status means ❓
 
-1. o app abre com acesso total (senha pedida uma única vez via kdesu)
-2. a cada 2 segundos: interfaces, endereços e taxas de tráfego (psutil)
-3. a cada 8 segundos: conexões ativas (`ss`), VPNs e alertas do journal
-4. o estado do firewalld é verificado a cada ciclo; os detalhes (zonas,
-   serviços, portas), a cada minuto
-5. os alertas são extraídos do journal do kernel (bloqueios do firewalld)
-   e do journal do sshd (logins que falharam), no período escolhido
-6. IPs externos passam por GeoIP em lote (ip-api.com, com cache — cada IP é
-   consultado uma única vez, de forma anônima: apenas o IP é enviado)
-7. tudo roda em threads separadas — a interface nunca trava
+* 🟢 **All clear**: the firewall is on and there were no attempts from the internet in the period. Blocked traffic from your own LAN (printers, router, network discovery) is normal and doesn't turn the verdict red.
+* 🟡 **Your network is protected**: there were attempts from the internet and all of them were **blocked**. That's the firewall doing its job; a few attempts per day are normal internet background noise.
+* 🔴 **Attention**: either the firewall is off (turn it on!) or there were many external attempts. Open the 🚨 tab, sort by IP and double-click to investigate: if the same IP keeps hitting several ports, it may be worth blocking it in firewalld (the app shows the exact command; the decision is yours).
 
-Se novas tentativas vindas da internet aparecem, você recebe uma notificação
-nativa do KDE. Se o registro de bloqueios (LogDenied) estiver desligado, o
-app avisa e oferece o botão para ligar.
+## Export and get help 🤖
 
-## O que significa cada status❓
+The alerts tab has a **📤 Export (CSV/TXT)** button that writes a report with timestamp, type, source IP, GeoIP, protocol, port, firewall zone, interface and origin (internet or LAN), so you can keep a history, open it in a spreadsheet, paste it into an AI or send it to someone more experienced.
 
-* 🟢 **Tudo tranquilo** — o firewall está ligado e não houve tentativas
-  vindas da internet no período. Bloqueios de tráfego da própria rede local
-  (impressoras, roteador, descobertas de rede) são normais e não pintam o
-  veredito de vermelho.
+Each alert's detail view also has **📋 Copy commands**, with ready-made investigation commands (`ping`, `traceroute`, `whois`, `journalctl`) and the firewalld block rule for YOU to run if you decide to.
 
-* 🟡 **Sua rede está protegida** — houve tentativas vindas da internet, e
-  todas foram **bloqueadas**. Isso é o firewall funcionando. Poucas
-  tentativas por dia são o "ruído de fundo" normal da internet.
+## Why openSUSE + KDE ❓
 
-* 🔴 **Atenção** — ou o firewall está desligado (ligue!), ou houve muitas
-  tentativas externas no período. Abra a aba 🚨, ordene por IP e investigue
-  com o duplo clique: se o mesmo IP insiste em várias portas, vale bloqueá-lo
-  no firewalld (o app mostra o comando pronto — a decisão é sua).
+openSUSE with KDE ships a complete desktop with firewalld and journald integrated out of the box, exactly the data sources the monitor uses. KDE provides the tray, native notifications and kdesu, which let the monitor behave like a system application rather than a script.
 
-## Exportar e pedir ajuda 🤖
+It never takes control away from the user: it shows what is being monitored, where the data comes from (journal, firewalld, ss, psutil), what each alert means, and leaves every blocking action to you.
 
-A aba de alertas tem o botão **📤 Exportar (CSV/TXT)**, que gera um relatório
-com data/hora, tipo, IP de origem, GeoIP, protocolo, porta, zona do firewall,
-interface e origem (internet ou rede local).
+## What it does not do ❓
 
-A ideia é permitir que você guarde o histórico, abra na planilha, cole em uma
-IA ou envie para alguém mais experiente analisar.
+Network Monitor does not promise absolute security. It does not guarantee that:
 
-No duplo clique de cada alerta também há o botão **📋 Copiar comandos**, com
-os comandos prontos de investigação (`ping`, `traceroute`, `whois`,
-`journalctl`) e a regra de bloqueio do firewalld para VOCÊ rodar se decidir.
+* no attack will ever get through (blocking is done by firewalld/SELinux)
+* an intruder who is already inside will be detected automatically
+* GeoIP is exact (accuracy is city/ISP level, not street address)
+* alerts will appear if firewalld's LogDenied is off
+* encrypted traffic will be inspected (it does no DPI)
 
-## Por que openSUSE + KDE❓
+What it does is make visible, in real time and in plain language, what your firewall, interfaces, VPNs and connections are doing, with clear alerts about who tried to get in, from where and when.
 
-O openSUSE com KDE entrega um desktop completo com firewalld e journald
-integrados de fábrica — exatamente as fontes de dados que o monitor usa. O
-KDE fornece a bandeja, as notificações nativas e o kdesu, que permitem ao
-monitor se comportar como um aplicativo do sistema, não como um script.
+## Philosophy 🛡️
 
-Ele não tenta tirar o controle do usuário. Pelo contrário: mostra o que está
-sendo monitorado, de onde vêm os dados (journal, firewalld, ss, psutil), o
-que cada alerta significa e deixa qualquer ação de bloqueio nas mãos do
-usuário.
+**Your network doesn't have to be a black box.**
 
-O objetivo é simples:
+* simple for beginners (emoji, one-sentence verdict, built-in help)
+* clear for intermediate users (tables, filters, export)
+* useful for network people (zones, interfaces, whois, reverse DNS, source ports, GeoIP, ready-made commands)
+* honest about what it monitors and what it can't see
+* transparent: it only monitors and never blocks anything by itself
 
-```text
-saber o que acontece na sua rede, sem precisar ser especialista
-```
-
-## O que o Network Monitor não faz❓
-
-O Network Monitor não promete segurança absoluta.
-
-Ele não garante que:
-
-* nenhum ataque jamais passará (quem bloqueia é o firewalld/SELinux)
-* um invasor que já está dentro será detectado automaticamente
-* o GeoIP é exato (a precisão é do nível cidade/provedor, não do endereço)
-* alertas aparecerão se o LogDenied do firewalld estiver desligado
-* tráfego criptografado terá seu conteúdo inspecionado (ele não faz DPI)
-
-O que ele faz é tornar visível — em tempo real e em linguagem simples — o
-que o firewall, as interfaces, as VPNs e as conexões do seu computador estão
-fazendo, com alertas claros de quem tentou entrar, de onde e quando.
-
-## Filosofia do projeto 🛡️
-
-O Network Monitor foi criado com uma ideia simples:
-
-**a sua rede não precisa ser uma caixa-preta.**
-
-O usuário não deve viver com medo de estar sendo invadido, mas também não
-deve depender de fé para acreditar que está protegido.
-
-O Network Monitor tenta ficar no meio termo:
-
-* simples para iniciantes (emojis, veredito em uma frase, ajuda embutida)
-* claro para usuários intermediários (tabelas, filtros, exportação)
-* útil para quem entende de redes (zonas, interfaces, whois, DNS reverso,
-  portas de origem, GeoIP, comandos prontos)
-* honesto sobre o que monitora e sobre o que não consegue ver
-* transparente: só monitora — nunca bloqueia nada sozinho
-
-Se estiver tudo certo, ele mostra verde.
-
-Se o firewall bloqueou gente de fora, ele mostra amarelo e conta quem foi.
-
-Se algo exige a sua atenção, ele mostra vermelho e explica o que fazer.
+If everything is fine, it shows green. If the firewall blocked outsiders, it shows yellow and tells you who. If something needs your attention, it shows red and explains what to do.
