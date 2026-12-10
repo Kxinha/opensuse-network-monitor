@@ -46,6 +46,7 @@ from PySide6.QtWidgets import (
     QSplitter,
 )
 
+VERSAO = "1.1.0"
 APP_TITULO = "🛡️ Network Monitor — End-to-End"
 INTERVALO_RAPIDO_MS = 2000    # tráfego, interfaces
 INTERVALO_LENTO_MS = 8000     # firewalld, vpn, conexões, alertas
@@ -253,6 +254,20 @@ TRAD_EN = {
     "Reiniciar para aplicar o idioma?": "Restart to apply the language?",
     "O idioma será aplicado ao reiniciar o programa. Reiniciar agora?":
         "The language will be applied after restarting. Restart now?",
+    # atualização
+    "⬆️ Procurar atualização": "⬆️ Check for updates",
+    "⬆️ Atualizar para a {v}": "⬆️ Update to {v}",
+    "⬆️ Saiu o Network Monitor {v}": "⬆️ Network Monitor {v} is out",
+    "Para instalar: menu ⚙️ Preferências → Atualizar.":
+        "To install it: ⚙️ Preferences menu → Update.",
+    "✅ Você já tem a última versão, {v}.": "✅ You have the latest version, {v}.",
+    "Não deu para procurar atualização:": "Could not check for updates:",
+    "Instalar o Network Monitor {v} agora? O programa baixa, "
+    "confere, instala e abre de novo.":
+        "Install Network Monitor {v} now? The app downloads it, checks it, "
+        "installs it and opens again.",
+    "A atualização não deu certo:": "The update did not work:",
+    "⏳ Atualizando...": "⏳ Updating...",
     # detalhes
     "🔍 Detalhes do alerta — {ip}": "🔍 Alert details — {ip}",
     "⏳ Consultando DNS reverso...": "⏳ Looking up reverse DNS...",
@@ -449,6 +464,30 @@ def notificar(titulo, texto, urgencia="normal"):
         cmd = base
     ok, _ = rodar(cmd, timeout=8)
     return ok
+
+
+# ------------------------------------------------------------- atualização
+
+def versao_num(texto):
+    return tuple(int(n) for n in re.findall(r"\d+", texto)[:3])
+
+
+def rodar_atualizador(*args, espera=300):
+    """Roda o atualizar.py como o dono da pasta. Devolve (deu certo, texto)."""
+    cmd = [sys.executable, "-I", os.path.join(PASTA_APP, "atualizar.py"), *args]
+    uid, _, casa = usuario_real()
+    if os.geteuid() == 0 and uid != 0:
+        try:
+            nome = pwd.getpwuid(uid).pw_name
+        except KeyError:
+            return False, "?"
+        cmd = ["/usr/sbin/runuser", "-u", nome, "--", "env", f"HOME={casa}"] + cmd
+    try:
+        r = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True,
+                           text=True, errors="replace", timeout=espera)
+    except (OSError, subprocess.SubprocessError) as e:
+        return False, str(e)
+    return r.returncode == 0, (r.stdout + r.stderr).strip()
 
 
 # ------------------------------------------------------- coleta em 2º plano
@@ -1028,6 +1067,86 @@ class JanelaPrincipal(QMainWindow):
             acao.setChecked(CONFIG.get("ao_fechar") == chave)
             acao.triggered.connect(lambda _=False, c=chave: self._mudar_fechar(c))
             self._acoes_fechar[chave] = acao
+
+        menu.addSeparator()
+        self._versao_nova = ""
+        self._tarefa_versao = None
+        self._acao_atualizar = menu.addAction(tr("⬆️ Procurar atualização"))
+        self._acao_atualizar.triggered.connect(
+            lambda _=False: self._atualizar_app() if self._versao_nova
+            else self._procurar_versao(True))
+        # procura sozinho 1 min depois de abrir e depois uma vez por dia
+        self._timer_versao = QTimer(self, interval=24 * 3600 * 1000,
+                                    timeout=lambda: self._procurar_versao(False))
+        self._timer_versao.start()
+        QTimer.singleShot(60 * 1000, lambda: self._procurar_versao(False))
+
+    def _em_segundo_plano(self, funcao, quando_pronto):
+        if self._tarefa_versao is not None:
+            return
+        tarefa = TarefaObjeto(funcao, self)
+
+        def pronto(resultado):
+            self._tarefa_versao = None
+            quando_pronto(resultado or (False, "?"))
+        tarefa.pronto.connect(pronto)
+        tarefa.finished.connect(tarefa.deleteLater)
+        self._tarefa_versao = tarefa
+        tarefa.start()
+
+    def _procurar_versao(self, pediu):
+        def pronto(resultado):
+            ok, texto = resultado
+            if ok and versao_num(texto) > versao_num(VERSAO):
+                avisar = texto != self._versao_nova
+                self._versao_nova = texto
+                self._acao_atualizar.setText(
+                    tr("⬆️ Atualizar para a {v}").format(v=texto))
+                if pediu:
+                    self._atualizar_app()
+                elif avisar:
+                    self._notificar(
+                        tr("⬆️ Saiu o Network Monitor {v}").format(v=texto),
+                        tr("Para instalar: menu ⚙️ Preferências → Atualizar."))
+            elif pediu and ok:
+                QMessageBox.information(
+                    self, "Network Monitor",
+                    tr("✅ Você já tem a última versão, {v}.").format(v=VERSAO))
+            elif pediu:
+                QMessageBox.warning(
+                    self, "Network Monitor",
+                    tr("Não deu para procurar atualização:") + "\n\n" + texto)
+        self._em_segundo_plano(lambda: rodar_atualizador("ultima", espera=60),
+                               pronto)
+
+    def _atualizar_app(self):
+        versao = self._versao_nova
+        if QMessageBox.question(
+                self, "Network Monitor",
+                tr("Instalar o Network Monitor {v} agora? O programa baixa, "
+                   "confere, instala e abre de novo.").format(v=versao)
+        ) != QMessageBox.Yes:
+            return
+
+        def pronto(resultado):
+            ok, texto = resultado
+            self._acao_atualizar.setEnabled(True)
+            self._acao_atualizar.setText(
+                tr("⬆️ Atualizar para a {v}").format(v=versao))
+            if not ok:
+                QMessageBox.warning(
+                    self, "Network Monitor",
+                    tr("A atualização não deu certo:") + "\n\n" + texto)
+                return
+            self.encerrar_coleta()
+            sys.stdout.flush()
+            os.execv(sys.executable, [sys.executable,
+                                      os.path.join(PASTA_APP, "monitor_rede.py")])
+
+        self._acao_atualizar.setEnabled(False)
+        self._acao_atualizar.setText(tr("⏳ Atualizando..."))
+        self._em_segundo_plano(lambda: rodar_atualizador("instalar", versao),
+                               pronto)
 
     def _mudar_tema(self, chave):
         global TEMA
