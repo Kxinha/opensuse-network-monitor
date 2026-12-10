@@ -39,12 +39,7 @@ monitor-rede
 
 `instalar.sh` creates the `monitor-rede` command and a **Network Monitor 🛡️** entry in the KDE menu (no sudo; nothing outside your home except the link and the shortcut). On first launch, `iniciar.sh` creates the `.venv`, installs PySide6/psutil and, if needed, the official `libgthread` via zypper.
 
-Update:
-
-```bash
-cd opensuse-network-monitor
-git pull
-```
+Update: open the **⚙️ Preferences** menu and press **⬆️ Check for updates**. When a new version is out, the app downloads it, checks its SHA256, installs it and opens again. It also looks once a day and notifies you.
 
 Uninstall:
 
